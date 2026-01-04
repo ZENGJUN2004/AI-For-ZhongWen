@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>上海大学AI中文平台 - 综合性研究与交互门户</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #ffffff; color: #000000; }
+        .glass-panel { @apply bg-white backdrop-blur-md border border-gray-200 shadow-sm; }
+        .section-card { @apply bg-white rounded-2xl p-6 transition-all duration-300 hover:shadow-xl hover:shadow-blue-500/10 border border-gray-100; }
+        .input-style { @apply w-full bg-gray-50 border-none rounded-xl px-4 py-2.5 text-sm transition-all focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:outline-none ring-1 ring-gray-200; }
+        .btn-primary { @apply bg-blue-600 text-white px-6 py-2.5 rounded-xl font-semibold hover:bg-blue-700 active:scale-95 transition-all shadow-md shadow-blue-200; }
+        .btn-secondary { @apply bg-gray-100 text-gray-800 px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-200 transition-all; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
+    </style>
+</head>
+<body class="text-black font-sans antialiased">
+
+    <header class="glass-panel sticky top-0 z-50">
+”        <div class="container mx-auto px-6 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <img src="shu-logo.png" alt="上海大学校徽" class="w-10 h-10 object-contain shadow-sm">
+                <img src="shu-literature.png" alt="上海大学文学院院徽" class="w-10 h-10 object-contain shadow-sm">
+                <div class="flex items-center gap-2">
+                    <h1 class="text-lg font-bold text-black leading-tight">
+                        上海大学
+                    </h1>
+                    <p class="text-lg font-bold text-blue-600 tracking-widest uppercase">AI中文平台</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div id="authArea" class="hidden md:flex items-center gap-3 bg-gray-50 p-1.5 rounded-2xl border border-gray-100">
+                    <div class="flex items-center px-3 gap-2 border-r border-gray-200">
+                        <input type="text" id="authUser" placeholder="用户名" autocomplete="off" class="bg-transparent text-xs w-24 focus:outline-none text-black">
+                        <input type="password" id="authPass" placeholder="密码" autocomplete="off" class="bg-transparent text-xs w-24 focus:outline-none text-black">
+                    </div>
+                    <button onclick="handleAuth('login')" class="text-xs font-bold text-blue-600 px-3 hover:opacity-70 transition">登录</button>
+                    <button onclick="handleAuth('register')" class="text-xs font-bold bg-white text-gray-800 px-3 py-1.5 rounded-xl shadow-sm hover:text-blue-600 transition">注册</button>
+                </div>
+                <div id="userInfoArea" class="hidden flex items-center gap-3 bg-blue-50 px-4 py-1.5 rounded-2xl border border-blue-100 text-xs text-blue-700 font-bold">
+                    <span id="welcomeName"></span>
+                    <span id="userPoints" class="bg-blue-600 text-white px-2 py-0.5 rounded-full text-xs"></span>
+                    <button onclick="handleLogout()" class="text-blue-600 hover:underline">退出</button>
+                </div>
+                <div class="flex items-center gap-2 bg-gray-50 px-3 py-1.5 rounded-2xl border border-gray-100">
+                    <i class="fas fa-key text-blue-500 text-xs"></i>
+                    <input type="password" id="siliconKey" placeholder="API Key" class="bg-transparent text-xs w-28 focus:outline-none text-black">
+                    <button onclick="saveKey()" class="text-[10px] bg-blue-600 text-white px-2 py-1 rounded-lg hover:bg-blue-700 transition">保存</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-6 py-8">
+        <div class="grid grid-cols-12 gap-8">
+            <aside class="col-span-12 lg:col-span-4 space-y-8">
+                <div class="section-card border-t-4 border-t-indigo-500">
+                    <div class="flex items-center gap-2 mb-6 text-slate-900">
+                        <i class="fas fa-cloud-arrow-up text-indigo-500"></i>
+                        <h2 class="font-bold">工具上传</h2>
+                    </div>
+                    <form id="deployForm" class="space-y-5" enctype="multipart/form-data">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="space-y-1">
+                                <label for="title" class="block text-xs font-medium text-slate-600">工具名称</label>
+                                <input type="text" name="title" id="title" required placeholder="请输入工具名称" class="input-style">
+                            </div>
+                            <div class="space-y-1">
+                                <label for="uploadSubject" class="block text-xs font-medium text-slate-600">所属学科</label>
+                                <select name="subject_2nd_level" id="uploadSubject" class="input-style cursor-pointer appearance-none" required>
+                                    <option value="" disabled selected>请选择学科</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="space-y-1">
+                            <label for="zipInput" class="block text-xs font-medium text-slate-600">上传文件</label>
+                            <div class="border-2 border-dashed border-slate-200 rounded-xl p-6 text-center">
+                                <input type="file" name="website_zip" accept=".zip,.html" id="zipInput" required class="hidden">
+                                <button type="button" onclick="document.getElementById('zipInput').click()" class="flex flex-col items-center justify-center w-full text-left">
+                                    <i class="fas fa-file-zipper text-slate-300 mb-2 text-lg"></i>
+                                    <p class="text-[11px] text-slate-400">ZIP/HTML 代码</p>
+                                </button>
+                                <p id="fileSelected" class="text-[10px] text-slate-500 mt-2"></p>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-primary w-full">部署并贡献</button>
+                    </form>
+                </div>
+
+                <section class="section-card border-t-4 border-t-blue-500">
+                    <div class="flex items-center gap-3 mb-6">
+                        <i class="fas fa-microphone-lines text-blue-500"></i>
+                        <h2 class="text-lg font-bold text-black leading-tight">沪-talk（“小沪”上海话大模型）</h2>
+                    </div>
+                    <div class="grid grid-cols-2 grid-rows-2 gap-6">
+                        <div class="col-span-2 row-span-1 space-y-4">
+                            <div class="p-4 bg-blue-50 rounded-2xl border border-blue-100"><p class="text-blue-800 text-sm italic font-medium">“侬好！今朝阿拉来谈谈上海闲话。”</p></div>
+                            <div class="flex gap-2">
+                                <button class="flex-1 bg-blue-100 text-blue-600 py-2.5 rounded-xl text-xs font-bold hover:bg-blue-200 transition-all">听：发音纠正</button>
+                                <button class="flex-1 bg-blue-600 text-white py-2.5 rounded-xl text-xs font-bold hover:bg-blue-700 transition-all shadow-md shadow-blue-100">说：语音对话</button>
+                            </div>
+                        </div>
+                        <div class="col-span-1 row-span-1 flex items-center justify-center">
+                            <img src="xiaohu.png" alt="小沪" class="w-full h-full object-contain">
+                        </div>
+                        <div class="col-span-1 row-span-1 flex items-end">
+                            <div class="flex w-full gap-2">
+                                <input type="text" id="xiaohuInput" placeholder="用上海话跟我聊聊听说读写..." class="input-style !bg-blue-50/50 ring-blue-100 focus:ring-blue-500/10 flex-grow">
+                                <button onclick="useXiaohu()" class="btn-primary !px-4 !py-2.5 !text-xs">发送</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </aside>
+
+            <div class="col-span-12 lg:col-span-8 space-y-8">
+                <section class="section-card border-t-4 border-t-blue-500">
+                    <div class="flex items-center justify-between mb-6 px-2">
+                        <div class="flex items-center gap-3">
+                            <span class="w-1.5 h-6 bg-blue-600 rounded-full"></span>
+                            <h2 class="text-xl font-bold text-black">工具优选</h2>
+                            <select id="filterSubject" onchange="loadTools()" class="input-style w-40 ml-4"></select>
+                        </div>
+
+                    </div>
+                    <div id="toolsList" class="grid grid-cols-1 md:grid-cols-2 gap-6 h-96 overflow-y-auto pr-2"></div>
+                </section>
+
+                <section class="section-card border-t-4 border-t-blue-500 bg-white overflow-hidden relative">
+                    <div>
+                        <div class="flex items-center gap-3 mb-6">
+                            <i class="fas fa-microscope text-blue-500"></i>
+                            <h2 class="text-xl font-bold text-black">AI中文研究</h2>
+                        </div>
+                        <div class="space-y-5">
+                            <!-- 模型选择 -->
+                            <div class="flex flex-wrap gap-3">
+                                <!-- 模型类型选择 -->
+                                <select id="modelType" onchange="updateModelList()" 
+                                        class="bg-gray-50 border border-gray-100 rounded-xl px-4 py-2 text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all text-black">
+                                    <option value="中文处理">中文处理</option>
+                                    <option value="逻辑推理">逻辑推理</option>
+                                    <option value="视觉理解">视觉理解</option>
+                                </select>
+                                
+                                <!-- 具体模型选择 -->
+                                <select id="modelList" 
+                                        class="bg-gray-50 border border-gray-100 rounded-xl px-4 py-2 text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all text-black">
+                                    <!-- 模型列表将通过JavaScript动态生成 -->
+                                </select>
+                                
+                                <!-- 集成工具选择 -->
+                                <select id="integrationTool" class="bg-gray-50 border border-gray-100 rounded-xl px-4 py-2 text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/20 transition-all text-black">
+                                    <option value="text-segmentation">集成工具：文本分词</option>
+                                    <option value="ancient-text">集成工具：古籍识别</option>
+                                    <option value="voyant-tools">集成工具：Voyant Tools</option>
+                                </select>
+                            </div>
+                            
+                            <textarea placeholder="在此输入您的研究指令，一键生成深度分析..." class="w-full h-40 bg-gray-50 border border-gray-100 rounded-2xl p-4 text-sm placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-black"></textarea>
+                            
+                            <!-- 上传文献模态框 -->
+                            <div id="uploadModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+                                <div class="bg-white rounded-xl shadow-lg p-6 w-96">
+                                    <h3 class="text-lg font-bold text-gray-900 mb-4">上传文献</h3>
+                                    <div class="space-y-4">
+                                        <!-- 从本地上传 -->
+                                        <div class="border border-gray-200 rounded-lg p-4 hover:border-blue-500 transition-colors cursor-pointer" onclick="selectFile()">
+                                            <div class="flex items-center gap-3">
+                                                <div class="bg-blue-100 p-3 rounded-full">
+                                                    <i class="fas fa-file-upload text-blue-600"></i>
+                                                </div>
+                                                <div>
+                                                    <h4 class="font-medium text-gray-800">从本地上传</h4>
+                                                    <p class="text-sm text-gray-500">支持 PDF、TXT、DOCX 等格式</p>
+                                                </div>
+                                            </div>
+                                            <input type="file" id="fileInput" accept=".pdf,.doc,.docx,.txt" class="hidden" onchange="handleFileUpload(event)">
+                                        </div>
+                                        
+                                        <!-- 调用知识库 -->
+                                        <div class="border border-gray-200 rounded-lg p-4 hover:border-blue-500 transition-colors cursor-pointer" onclick="openKnowledgeBaseSelector()">
+                                            <div class="flex items-center gap-3">
+                                                <div class="bg-green-100 p-3 rounded-full">
+                                                    <i class="fas fa-database text-green-600"></i>
+                                                </div>
+                                                <div>
+                                                    <h4 class="font-medium text-gray-800">调用知识库</h4>
+                                                    <p class="text-sm text-gray-500">从现有知识库中选择文献</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="flex justify-end gap-2 mt-6">
+                                        <button onclick="closeUploadModal()" class="px-4 py-2 text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">取消</button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 知识库选择模态框 -->
+                            <div id="kbSelectorModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+                                <div class="bg-white rounded-xl shadow-lg p-6 w-96 max-h-[80vh] overflow-y-auto">
+                                    <div class="flex items-center justify-between mb-4">
+                                        <h3 class="text-lg font-bold text-gray-900">选择知识库文献</h3>
+                                        <button onclick="closeKBSelectorModal()" class="text-gray-500 hover:text-gray-700">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                    <div id="kbFilesList" class="space-y-2">
+                                        <!-- 知识库文件将通过JavaScript动态生成 -->
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center justify-between pt-2">
+                                <div class="flex gap-2">
+                                    <button onclick="openUploadModal()" class="btn-primary">
+                                        <i class="fas fa-file-upload mr-1"></i>上传文献
+                                    </button>
+                                    <button onclick="generateResearch()" class="btn-primary">一键生成</button>
+                                </div>
+                                <div class="flex gap-3">
+                                    <button class="btn-secondary">预览分析</button>
+                                    <button class="btn-primary"><i class="fas fa-download mr-2"></i>内容下载</button>
+                                </div>
+                            </div>
+                            
+                            <!-- 已上传文件显示 -->
+                            <div id="uploadedFiles" class="mt-3 space-y-2"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="section-card border-t-4 border-t-blue-500">
+                    <div class="flex items-center gap-3 mb-6 text-black">
+                        <i class="fas fa-box-archive text-blue-500"></i>
+                        <h2 class="text-lg font-bold">知识库</h2>
+                    </div>
+                    <div class="space-y-5">
+                        <div class="flex flex-col gap-2">
+                            <button class="!bg-blue-50 !text-blue-700 !border !border-blue-100 !font-semibold !px-6 !py-2.5 !rounded-xl !hover:bg-blue-100 !active:scale-95 !transition-all !text-xs">上传 PDF/TXT 知识库</button>
+                            <button class="btn-secondary !text-blue-700 !bg-blue-50 text-xs py-2">调用知识库配合研究</button>
+                        </div>
+                        <div class="pt-4 border-t border-gray-100 space-y-2">
+                            <div class="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer">
+                                <i class="fas fa-database text-blue-400 text-xs"></i>
+                                <span class="text-[11px] text-gray-800 truncate">上海近代史研究库</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const ADMIN_USER = 'zjuncyu';
+        let currentUser = null;
+
+        const SUBJECTS = [
+            "文艺学", "中国现当代文学", "中国古代文学", "比较文学与世界文学", 
+            "语言学与应用语言学", "文字学", "古典文献学", "儿童文学", 
+            "创意写作", "少数民族语言文学", "国际中文教育", "文化研究", "其他（自设）"
+        ];
+
+        // 大模型列表，按类型分类
+        const modelLists = {
+            "中文处理": [
+                { value: "deepseek-v3", label: "DeepSeek-V3 (中文最优)" },
+                { value: "gpt-4o", label: "GPT-4o" },
+                { value: "qwen-2.5-72b", label: "通义千问-2.5-72B" },
+                { value: "llama-3.1-70b", label: "Llama 3.1-70B" },
+                { value: "gemini-1.5-pro", label: "Gemini 1.5 Pro" }
+            ],
+            "逻辑推理": [
+                { value: "gpt-4o", label: "GPT-4o (逻辑最优)" },
+                { value: "claude-3-opus", label: "Claude 3 Opus" },
+                { value: "deepseek-llm-7b-chat", label: "DeepSeek-LLM-7B-Chat" },
+                { value: "gemini-1.5-pro", label: "Gemini 1.5 Pro" },
+                { value: "qwen-2.5-72b", label: "通义千问-2.5-72B" }
+            ],
+            "视觉理解": [
+                { value: "gpt-4o", label: "GPT-4o (视觉最优)" },
+                { value: "gemini-1.5-pro", label: "Gemini 1.5 Pro" },
+                { value: "claude-3-opus", label: "Claude 3 Opus" },
+                { value: "qwen-vl-max", label: "通义千问-VL-Max" },
+                { value: "llava-1.6-34b", label: "LLaVA 1.6-34B" }
+            ]
+        };
+        
+        // 更新模型列表
+        function updateModelList() {
+            const modelType = document.getElementById('modelType').value;
+            const modelListSelect = document.getElementById('modelList');
+            const models = modelLists[modelType] || [];
+            
+            // 清空现有选项
+            modelListSelect.innerHTML = '';
+            
+            // 添加模型选项
+            models.forEach(model => {
+                const option = document.createElement('option');
+                option.value = model.value;
+                option.textContent = model.label;
+                modelListSelect.appendChild(option);
+            });
+        }
+        
+        // 生成研究内容
+        async function generateResearch() {
+            const modelType = document.getElementById('modelType').value;
+            const selectedModel = document.getElementById('modelList').value;
+            const selectedTool = document.getElementById('integrationTool').value;
+            const instruction = document.querySelector('textarea[placeholder="在此输入您的研究指令，一键生成深度分析..."]').value.trim();
+            
+            if (!instruction) {
+                alert('请输入研究指令');
+                return;
+            }
+            
+            try {
+                // 显示加载状态
+                const generateBtn = document.querySelector('button[onclick="generateResearch()"]');
+                const originalText = generateBtn.innerHTML;
+                generateBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>生成中...';
+                generateBtn.disabled = true;
+                
+                // 调用后端API生成研究内容
+                const response = await fetch('/api/research/generate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        modelType,
+                        selectedModel,
+                        selectedTool,
+                        instruction
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // 显示结果
+                    showResearchResult(data.result, selectedTool);
+                    alert(data.message);
+                    // 更新用户点数显示
+                    await checkLoginState();
+                } else {
+                    throw new Error(data.error || '生成失败');
+                }
+                
+            } catch (err) {
+                console.error('生成研究失败:', err);
+                alert('生成失败：' + (err.message || '未知错误'));
+            } finally {
+                // 恢复按钮状态
+                const generateBtn = document.querySelector('button[onclick="generateResearch()"]');
+                generateBtn.innerHTML = '一键生成';
+                generateBtn.disabled = false;
+            }
+        }
+        
+        // 显示研究结果
+        function showResearchResult(result, selectedTool) {
+            // 创建结果展示区域
+            let resultArea = document.getElementById('researchResult');
+            if (!resultArea) {
+                resultArea = document.createElement('div');
+                resultArea.id = 'researchResult';
+                resultArea.className = 'mt-6 p-4 bg-blue-50 border border-blue-100 rounded-xl';
+                
+                // 找到textarea元素，在其下方插入结果区域
+                const textarea = document.querySelector('textarea[placeholder="在此输入您的研究指令，一键生成深度分析..."]');
+                textarea.parentElement.insertBefore(resultArea, textarea.nextSibling.nextSibling.nextSibling);
+            }
+            
+            // 渲染结果
+            resultArea.innerHTML = `
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-lg font-semibold text-blue-800">研究结果</h3>
+                    <div class="flex gap-2">
+                        <button onclick="copyResult()" class="text-xs bg-white text-blue-600 px-3 py-1 rounded-lg border border-blue-200 hover:bg-blue-100 transition">
+                            <i class="fas fa-copy mr-1"></i>复制
+                        </button>
+                        <button onclick="clearResult()" class="text-xs bg-white text-gray-600 px-3 py-1 rounded-lg border border-gray-200 hover:bg-gray-100 transition">
+                            <i class="fas fa-times mr-1"></i>清空
+                        </button>
+                    </div>
+                </div>
+                <div id="resultContent" class="prose prose-sm max-w-none">
+                    ${markdownToHtml(result)}
+                </div>
+            `;
+        }
+        
+        // 将Markdown转换为HTML（简化版）
+        function markdownToHtml(markdown) {
+            return markdown
+                .replace(/^# (.*$)/gm, '<h1 class="text-xl font-bold text-gray-900 mb-2">$1</h1>')
+                .replace(/^## (.*$)/gm, '<h2 class="text-lg font-semibold text-gray-800 mb-2 mt-4">$2</h2>')
+                .replace(/^### (.*$)/gm, '<h3 class="text-base font-medium text-gray-700 mb-1 mt-3">$3</h3>')
+                .replace(/^\- (.*$)/gm, '<li class="list-disc ml-6 mb-1 text-sm text-gray-600">$1</li>')
+                .replace(/^\d\. (.*$)/gm, '<li class="list-decimal ml-6 mb-1 text-sm text-gray-600">$1</li>')
+                .replace(/\[([^\]]+)\]\(([^\)]+)\)/gm, '<a href="$2" target="_blank" class="text-blue-600 hover:underline">$1</a>')
+                .replace(/^\n$/gm, '<br>')
+                .replace(/^([^#\-\d\n])(.*$)/gm, '<p class="text-sm text-gray-700 mb-2">$1$2</p>');
+        }
+        
+        // 复制结果到剪贴板
+        async function copyResult() {
+            const resultContent = document.getElementById('resultContent').innerText;
+            await navigator.clipboard.writeText(resultContent);
+            alert('复制成功！');
+        }
+        
+        // 清空结果
+        function clearResult() {
+            const resultArea = document.getElementById('researchResult');
+            if (resultArea) {
+                resultArea.remove();
+            }
+        }
+
+        async function checkLoginState() {
+            const res = await fetch('/api/check-auth');
+            const data = await res.json();
+            if(data.loggedIn) {
+                currentUser = data.user.username;
+                const points = data.user.points || 0;
+                document.getElementById('authArea').classList.add('hidden');
+                document.getElementById('userInfoArea').classList.remove('hidden');
+                document.getElementById('welcomeName').textContent = `Hi, ${currentUser}${currentUser === ADMIN_USER ? ' (管理员)' : ''}`;
+                document.getElementById('userPoints').textContent = `${points} 点`;
+            }
+        }
+
+        async function handleAuth(type) {
+            const user = document.getElementById('authUser').value;
+            const pass = document.getElementById('authPass').value;
+            if (!user || !pass) return alert('请填入完整信息');
+            const res = await fetch(type === 'login' ? '/api/login' : '/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: user, password: pass })
+            });
+            const data = await res.json();
+            if(data.success) { alert('操作成功'); location.reload(); } else alert(data.error);
+        }
+
+        async function handleLogout() {
+            await fetch('/api/logout', { method: 'POST' });
+            location.reload();
+        }
+
+        async function loadTools() {
+            const subject = document.getElementById('filterSubject').value;
+            const url = new URL('/api/tools', window.location.origin);
+            if(subject) url.searchParams.append('subject_2nd_level', subject);
+            
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                let tools = data.tools || [];
+                const list = document.getElementById('toolsList');
+                
+                if(tools.length === 0) {
+                    list.innerHTML = '<div class="col-span-full py-16 text-center text-slate-400">暂无资源</div>';
+                    return;
+                }
+                
+                // 计算当前时间
+                const now = new Date();
+                
+                // 排序：按使用率（downloads）降序，然后按创建时间（id）降序
+                tools.sort((a, b) => {
+                    // 先按下载量排序
+                    if (b.downloads !== a.downloads) {
+                        return b.downloads - a.downloads;
+                    }
+                    // 再按创建时间排序（id越大越新）
+                    return b.id - a.id;
+                });
+                
+                list.innerHTML = tools.map(t => {
+                    // 判断是否为热门工具（下载量前20%）
+                    const isPopular = t.downloads > Math.max(...tools.map(tool => tool.downloads)) * 0.8;
+                    // 判断是否为新工具（假设id越大越新，id差值小于总工具数的10%）
+                    const isNew = t.id > Math.max(...tools.map(tool => tool.id)) * 0.9;
+                    
+                    return `
+                        <div class="section-card group relative">
+                            ${currentUser === ADMIN_USER ? `
+                                <div class="absolute top-4 right-4 flex gap-1">
+                                    <button onclick="renameTool(${t.id}, ${JSON.stringify(t.title)})" class="text-blue-400 hover:text-blue-600 transition"><i class="fas fa-pen text-sm"></i></button>
+                                    <button onclick="deleteTool(${t.id})" class="text-rose-400 hover:text-rose-600 transition"><i class="fas fa-trash-can text-sm"></i></button>
+                                </div>
+                            ` : ''}
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-[10px] font-bold bg-indigo-50 text-indigo-500 px-2 py-0.5 rounded-lg inline-block">${t.subject_2nd_level || '中文学科'}</span>
+                                <div class="flex gap-1">
+                                    ${isPopular ? `<span class="text-[10px] font-bold bg-red-100 text-red-500 px-2 py-0.5 rounded-lg inline-block flex items-center gap-1"><i class="fas fa-fire text-red-400"></i>火！</span>` : ''}
+                                    ${isNew ? `<span class="text-[10px] font-bold bg-green-100 text-green-500 px-2 py-0.5 rounded-lg inline-block flex items-center gap-1"><i class="fas fa-newspaper text-green-400"></i>新！</span>` : ''}
+                                </div>
+                            </div>
+                            <h3 class="font-bold text-slate-900 mb-1">${t.title}</h3>
+                            <p class="text-xs text-slate-500 line-clamp-1 mb-3">${t.course || '基础学科'} | ${t.description || '研究工具'}</p>
+                            <a href="${t.url}" target="_blank" class="flex items-center justify-center gap-2 w-full py-2 bg-slate-50 text-indigo-600 text-[11px] font-bold rounded-xl hover:bg-indigo-600 hover:text-white transition-all">启动工具</a>
+                        </div>
+                    `;
+                }).join('');
+            } catch(e) {}
+        }
+        
+        async function renameTool(id, currentTitle) {
+            // 创建更友好的编辑界面
+            const editForm = `
+                <div style="padding: 20px; max-width: 400px; margin: 0 auto;">
+                    <h3 style="margin-bottom: 20px; font-weight: bold; color: #1e293b;">修改工具信息</h3>
+                    <div style="margin-bottom: 15px;">
+                        <label style="display: block; margin-bottom: 5px; font-size: 14px; color: #475569;">工具名称</label>
+                        <input type="text" id="editTitle" value="${currentTitle}" style="width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; outline: none;" />
+                    </div>
+                    <div style="margin-bottom: 20px;">
+                        <label style="display: block; margin-bottom: 5px; font-size: 14px; color: #475569;">所属类别</label>
+                        <select id="editCategory" style="width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; outline: none;">
+                            <option value="AI工具">分类：AI工具</option>
+                            <option value="交互资源">分类：交互资源</option>
+                            <option value="研究库">分类：研究库</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                        <button onclick="cancelEdit()" style="padding: 8px 16px; background: #f1f5f9; color: #475569; border: none; border-radius: 6px; font-size: 14px; cursor: pointer;">取消</button>
+                        <button onclick="saveEdit(${id})" style="padding: 8px 16px; background: #4f46e5; color: white; border: none; border-radius: 6px; font-size: 14px; cursor: pointer;">保存</button>
+                    </div>
+                </div>
+            `;
+            
+            // 创建模态框
+            const modal = document.createElement('div');
+            modal.id = 'editModal';
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0, 0, 0, 0.5);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 1000;
+            `;
+            
+            const modalContent = document.createElement('div');
+            modalContent.style.cssText = `
+                background: white;
+                border-radius: 12px;
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+                width: 90%;
+                max-width: 500px;
+            `;
+            
+            modalContent.innerHTML = editForm;
+            modal.appendChild(modalContent);
+            document.body.appendChild(modal);
+        }
+        
+        function cancelEdit() {
+            const modal = document.getElementById('editModal');
+            if (modal) {
+                modal.remove();
+            }
+        }
+        
+        async function saveEdit(id) {
+            const newTitle = document.getElementById('editTitle').value;
+            const newCategory = document.getElementById('editCategory').value;
+            
+            if (!newTitle || newTitle.trim() === '') {
+                alert('工具名称不能为空');
+                return;
+            }
+            
+            if (!newCategory) {
+                alert('请选择工具类别');
+                return;
+            }
+            
+            try {
+                const res = await fetch(`/api/tools/${id}/edit`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        title: newTitle.trim(),
+                        category: newCategory
+                    })
+                });
+                
+                const data = await res.json();
+                if (data.success) {
+                    alert('工具信息修改成功');
+                    loadTools();
+                    cancelEdit();
+                } else {
+                    alert(data.error || '修改失败');
+                }
+            } catch (err) {
+                console.error('修改工具信息失败:', err);
+                alert('修改失败，请检查网络连接');
+            }
+        }
+
+        async function deleteTool(id) {
+            if(!confirm('确定要删除此工具吗？此操作不可恢复。')) return;
+            const res = await fetch(`/api/tools/${id}`, { method: 'DELETE' });
+            const data = await res.json();
+            if(data.success) loadTools(); else alert(data.error);
+        }
+
+        // 保存API密钥
+        async function saveKey() {
+            const key = document.getElementById('siliconKey').value;
+            if (!key) return alert('请输入API密钥');
+            
+            try {
+                const res = await fetch('/api/save-api-key', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ apiKey: key })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    alert('API密钥保存成功');
+                } else {
+                    alert(data.error || '保存失败，请先登录');
+                }
+            } catch (err) {
+                console.error('保存API密钥失败：', err);
+                alert('保存失败，请检查网络连接');
+            }
+        }
+
+        // 加载API密钥
+        async function loadApiKey() {
+            try {
+                const res = await fetch('/api/get-api-key');
+                const data = await res.json();
+                if (data.success && data.apiKey) {
+                    document.getElementById('siliconKey').value = data.apiKey;
+                }
+            } catch (err) {
+                console.error('加载API密钥失败：', err);
+            }
+        }
+
+        // 处理文件选择
+        document.getElementById('zipInput').addEventListener('change', function(e) {
+            const fileSelected = document.getElementById('fileSelected');
+            if (e.target.files && e.target.files.length > 0) {
+                fileSelected.textContent = `已选择: ${e.target.files[0].name}`;
+                fileSelected.classList.remove('text-slate-500');
+                fileSelected.classList.add('text-indigo-600');
+            } else {
+                fileSelected.textContent = '';
+            }
+        });
+
+        document.getElementById('deployForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> 部署中...';
+            
+            try {
+                // 检查是否选择了文件
+                const fileInput = document.querySelector('input[name="website_zip"]');
+                if (!fileInput.files || fileInput.files.length === 0) {
+                    alert('请选择要上传的工具文件');
+                    return;
+                }
+                
+                const res = await fetch('/api/deploy', { method: 'POST', body: new FormData(e.target) });
+                
+                // 检查响应状态
+                if (!res.ok) {
+                    // 如果响应状态不是200，尝试解析JSON响应
+                    let errorData;
+                    try {
+                        errorData = await res.json();
+                    } catch (parseErr) {
+                        throw new Error(`HTTP error! status: ${res.status}`);
+                    }
+                    throw new Error(errorData.error || `HTTP error! status: ${res.status}`);
+                }
+                
+                const data = await res.json();
+                
+                if(data.success) {
+                    e.target.reset();
+                    // 重置文件选择显示
+                    document.getElementById('fileSelected').textContent = '';
+                    await loadTools();
+                    alert('部署并贡献成功！');
+                } else {
+                    throw new Error(data.error || '未知错误');
+                }
+            } catch (err) {
+                console.error('部署失败：', err);
+                alert(err.message);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '部署并贡献';
+            }
+        };
+
+        async function initApp() {
+            const subjectFilters = [document.getElementById('filterSubject'), document.getElementById('uploadSubject')];
+            subjectFilters.forEach((select, idx) => {
+                if(idx === 0) select.innerHTML = '<option value="">按二级学科筛选</option>';
+                SUBJECTS.forEach(sub => {
+                    const opt = document.createElement('option');
+                    opt.value = sub; opt.textContent = sub;
+                    select.appendChild(opt);
+                });
+            });
+            await checkLoginState();
+            await loadApiKey(); // 加载API密钥
+            await loadTools();
+            updateModelList(); // 初始化模型列表
+        }
+
+        // 小沪使用函数
+        async function useXiaohu() {
+            const input = document.getElementById('xiaohuInput');
+            const message = input.value.trim();
+            
+            if (!message) {
+                alert('请输入内容');
+                return;
+            }
+            
+            try {
+                // 调用后端API
+                const response = await fetch('/api/xiaohu/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ message })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('小沪回复：' + data.response + '\n' + data.message);
+                    // 更新用户点数显示
+                    await checkLoginState();
+                } else {
+                    alert('使用失败：' + data.error);
+                }
+            } catch (err) {
+                console.error('小沪使用失败:', err);
+                alert('使用失败：' + (err.message || '未知错误'));
+            } finally {
+                // 清空输入框
+                input.value = '';
+            }
+        }
+        
+        // 上传文献相关函数
+        function openUploadModal() {
+            document.getElementById('uploadModal').classList.remove('hidden');
+        }
+        
+        function closeUploadModal() {
+            document.getElementById('uploadModal').classList.add('hidden');
+        }
+        
+        function selectFile() {
+            document.getElementById('fileInput').click();
+        }
+        
+        async function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            // 检查文件类型
+            const allowedTypes = ['.pdf', '.doc', '.docx', '.txt'];
+            const fileExt = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
+            if (!allowedTypes.includes(fileExt)) {
+                alert('仅支持 PDF、DOC、DOCX、TXT 格式文件');
+                return;
+            }
+            
+            // 检查文件大小（限制为50MB）
+            if (file.size > 50 * 1024 * 1024) {
+                alert('文件大小不能超过50MB');
+                return;
+            }
+            
+            try {
+                // 显示加载状态
+                const uploadArea = document.getElementById('uploadedFiles');
+                uploadArea.innerHTML = '<div class="text-sm text-gray-500">正在上传文件...</div>';
+                
+                // 上传文件到服务器
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                const response = await fetch('/api/knowledge/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    // 显示上传成功信息
+                    uploadArea.innerHTML = `
+                        <div class="flex items-center justify-between p-3 bg-green-50 border border-green-100 rounded-lg">
+                            <div class="flex items-center gap-3">
+                                <div class="bg-green-100 p-2 rounded-full">
+                                    <i class="fas fa-check text-green-600"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium text-green-800">上传成功</h4>
+                                    <p class="text-xs text-green-600">${file.name}</p>
+                                </div>
+                            </div>
+                            <button onclick="removeUploadedFile()" class="text-green-500 hover:text-green-700">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    throw new Error(data.error || '上传失败');
+                }
+            } catch (err) {
+                console.error('文件上传失败:', err);
+                alert('文件上传失败：' + err.message);
+            }
+            
+            // 关闭模态框
+            closeUploadModal();
+        }
+        
+        function removeUploadedFile() {
+            document.getElementById('uploadedFiles').innerHTML = '';
+        }
+        
+        function openKnowledgeBaseSelector() {
+            // 关闭上传模态框
+            closeUploadModal();
+            
+            // 加载知识库文件
+            loadKBFiles();
+            
+            // 打开知识库选择模态框
+            document.getElementById('kbSelectorModal').classList.remove('hidden');
+        }
+        
+        function closeKBSelectorModal() {
+            document.getElementById('kbSelectorModal').classList.add('hidden');
+        }
+        
+        async function loadKBFiles() {
+            try {
+                const response = await fetch('/api/knowledge/files');
+                const data = await response.json();
+                
+                const kbFilesList = document.getElementById('kbFilesList');
+                
+                if (data.success && data.files && data.files.length > 0) {
+                    kbFilesList.innerHTML = data.files.map(file => `
+                        <div class="p-3 border border-gray-200 rounded-lg hover:border-blue-500 transition-colors cursor-pointer" onclick="selectKBFile(${file.id}, '${file.filename}')">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <i class="fas fa-file-lines text-blue-500"></i>
+                                    <div>
+                                        <h4 class="font-medium text-gray-800">${file.filename}</h4>
+                                        <p class="text-xs text-gray-500">${new Date(file.created_at).toLocaleDateString()}</p>
+                                    </div>
+                                </div>
+                                <button onclick="event.stopPropagation(); selectKBFile(${file.id}, '${file.filename}')" class="text-blue-600 hover:text-blue-800">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    kbFilesList.innerHTML = '<div class="p-6 text-center text-gray-500">暂无知识库文件</div>';
+                }
+            } catch (err) {
+                console.error('加载知识库文件失败:', err);
+                const kbFilesList = document.getElementById('kbFilesList');
+                kbFilesList.innerHTML = '<div class="p-6 text-center text-red-500">加载失败：' + err.message + '</div>';
+            }
+        }
+        
+        function selectKBFile(fileId, filename) {
+            // 显示选择的知识库文件
+            const uploadArea = document.getElementById('uploadedFiles');
+            uploadArea.innerHTML = `
+                <div class="flex items-center justify-between p-3 bg-blue-50 border border-blue-100 rounded-lg">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-blue-100 p-2 rounded-full">
+                            <i class="fas fa-database text-blue-600"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-medium text-blue-800">已选择知识库文件</h4>
+                            <p class="text-xs text-blue-600">${filename}</p>
+                        </div>
+                    </div>
+                    <button onclick="removeUploadedFile()" class="text-blue-500 hover:text-blue-700">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            
+            // 关闭模态框
+            closeKBSelectorModal();
+        }
+        
+        window.onload = initApp;
+    </script>
+</body>
+</html>
